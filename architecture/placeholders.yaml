@@ -1,0 +1,39 @@
+# Reference values used in the demo architecture YAML files.
+# Edit these concepts in architecture/*.yaml when deploying to your environment.
+# This file is NOT loaded by the app — it is only a replacement guide.
+
+azure_devops:
+  organization: contoso-analytics
+  projects:
+    reporting: reporting
+    operations: operations
+  url_pattern: https://dev.azure.com/contoso-analytics/{project}/_git/{repo}
+
+sharepoint:
+  host: contoso.sharepoint.com
+  sites:
+    analytics: analytics
+    operations: operations
+  url_pattern: https://contoso.sharepoint.com/sites/{site}/{path}
+
+databricks:
+  workspace_url: https://adb-contoso-analytics.azuredatabricks.net
+
+sql_servers:
+  surveys: sql-surveys.database.windows.net
+  terminal_internal: sql-terminal.example.internal
+
+databases:
+  surveys: SOURCE_DB_SURVEYS
+  terminal: SOURCE_DB_TERMINAL
+
+pipelines:
+  pattern: PIPELINE-{name}
+  examples:
+    - PIPELINE-ETL-Ingestion
+    - PIPELINE-ETL-Transform
+    - PIPELINE-IC1-Ingestion
+
+teams:
+  platform: Platform Team
+  operations: Operations Team

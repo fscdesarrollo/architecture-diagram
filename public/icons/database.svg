@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="dbTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#50E6FF"/>
+      <stop offset="1" stop-color="#32B0E7"/>
+    </linearGradient>
+  </defs>
+  <path d="M4 8v16c0 2.2 5.4 4 12 4s12-1.8 12-4V8z" fill="#0078D4"/>
+  <ellipse cx="16" cy="8" rx="12" ry="4" fill="url(#dbTop)"/>
+  <ellipse cx="16" cy="8" rx="7.5" ry="2.2" fill="#0B5FA5" opacity=".35"/>
+  <path d="M4 15.5c0 2.2 5.4 4 12 4s12-1.8 12-4v2.6c0 2.2-5.4 4-12 4s-12-1.8-12-4z" fill="#0B5FA5" opacity=".35"/>
+</svg>

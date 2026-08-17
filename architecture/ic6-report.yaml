@@ -1,0 +1,158 @@
+name: IC.6 Report
+description: >-
+  IC.6 reporting — vessel visit sources, Databricks transformations and
+  on-demand delivery.
+direction: left-to-right
+focus: ingestion
+
+environment: Production
+owner: Platform Team
+dataDomain: Emissions
+criticality: Medium
+lastUpdated: "2026-04-16"
+
+groups:
+  - id: sources
+    name: Sources
+    legend: Sources
+  - id: etl
+    name: Extract, Transform & Load
+    legend: ETL / Processing
+  - id: visualize
+    name: Visualize
+    legend: Visualization
+  - id: deliver
+    name: Deliver
+    legend: Delivery
+
+nodes:
+  - id: pavis
+    name: PAVIS
+    group: sources
+    type: source-system
+    icon: database
+    technology: Azure SQL
+    subtitle: SOR for Surveys
+    description: Vessel visit and survey data used for IC.6 calculations.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/pavis-connectors
+      - label: Database
+        value: SOURCE_DB_SURVEYS
+
+  - id: unity-catalog
+    name: Unity Catalog
+    group: sources
+    type: enrichment
+    icon: databricks
+    technology: Databricks
+    subtitle: Enrichment (planned)
+    description: Planned enrichment layer for vessel and visit attributes.
+    future: true
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+
+  - id: sources-merge
+    name: Source merge
+    type: junction
+    junction: true
+
+  - id: ingestion
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Ingest IC.6 source extracts into bronze tables.
+    description: Ingests IC.6 source extracts into curated bronze tables.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/ic6-etl
+      - label: Pipeline
+        value: PIPELINE-IC6-Ingestion
+
+  - id: transformation
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Applies IC.6 business rules and transformations.
+    description: Applies IC.6 business rules and reporting transformations.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Pipeline
+        value: PIPELINE-IC6-Transform
+
+  - id: reporting-tables
+    name: Reporting Tables
+    group: etl
+    type: database
+    icon: azure-sql
+    technology: Azure SQL
+    caption: IC.6 reporting mart used by Power BI.
+    description: IC.6 reporting mart consumed by Power BI and delivery flows.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+
+  - id: powerbi
+    name: Power BI Dashboard
+    group: visualize
+    type: visualization
+    icon: power-bi
+    technology: Power BI
+    caption: IC.6 dashboard for review and sign-off.
+    description: IC.6 dashboard used for review and sign-off.
+    links:
+      - label: Power BI
+        url: https://app.powerbi.com
+
+  - id: triggered-flow
+    name: Triggered Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: On-demand delivery of the IC.6 report package.
+    description: Delivers the IC.6 report package on demand.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+
+  - id: archive
+    name: Historical Copy
+    group: deliver
+    type: output
+    icon: sharepoint
+    technology: SharePoint
+    caption: Archived IC.6 packages for audit and retention.
+    description: Historical copy of IC.6 reports kept for audit and retention.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/analytics/ic6-archive
+
+connections:
+  - from: pavis
+    to: sources-merge
+  - from: unity-catalog
+    to: sources-merge
+    future: true
+  - from: sources-merge
+    to: ingestion
+  - from: ingestion
+    to: transformation
+  - from: transformation
+    to: reporting-tables
+  - from: reporting-tables
+    to: powerbi
+  - from: powerbi
+    to: triggered-flow
+  - from: triggered-flow
+    to: archive

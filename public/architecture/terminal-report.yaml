@@ -1,0 +1,194 @@
+name: Terminal Report
+description: >-
+  End-to-end architecture for the Terminal Regulatory Report — source systems,
+  Databricks ETL, Power BI validation and Power Automate delivery flows.
+direction: left-to-right
+focus: ingestion
+
+environment: Production
+owner: Platform Team
+dataDomain: Emissions
+criticality: High
+lastUpdated: "2026-05-14"
+
+groups:
+  - id: sources
+    name: Sources
+    legend: Sources
+  - id: etl
+    name: Extract, Transform & Load
+    legend: ETL / Processing
+  - id: visualize
+    name: Visualize
+    legend: Visualization
+  - id: deliver
+    name: Deliver
+    legend: Delivery
+
+nodes:
+  - id: pavis
+    name: PAVIS
+    group: sources
+    type: source-system
+    icon: database
+    technology: Azure SQL
+    subtitle: SOR for Surveys
+    description: Source of record for vessel information and surveys.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/pavis-connectors
+      - label: Server
+        value: sql-surveys.database.windows.net
+      - label: Database
+        value: SOURCE_DB_SURVEYS
+
+  - id: mes
+    name: MES
+    group: sources
+    type: source-system
+    icon: database
+    technology: Azure SQL
+    subtitle: SOR for Terminal Info
+    description: Source of record for terminal and port operator information.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/mes-connectors
+      - label: Server
+        value: sql-terminal.example.internal
+      - label: Database
+        value: SOURCE_DB_TERMINAL
+
+  - id: lookup
+    name: Lookup
+    group: sources
+    type: reference
+    icon: sharepoint
+    technology: SharePoint
+    subtitle: Complementary Vessel Info
+    description: Complementary vessel information maintained in SharePoint lists.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/analytics/lookups
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/lookup-lists
+
+  - id: sources-merge
+    name: Source merge
+    type: junction
+    junction: true
+
+  - id: ingestion
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Ingest data from SOR – Vessel and visit detailed information.
+    description: Ingest data from SOR – Vessel and visit detailed information.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/terminal-report-etl
+      - label: Pipeline
+        value: PIPELINE-ETL-Ingestion
+
+  - id: transformation
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Performs emission calculations and transformations.
+    description: Performs emission calculations and transformations for the report.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/terminal-report-etl
+      - label: Pipeline
+        value: PIPELINE-ETL-Transform
+
+  - id: reporting-tables
+    name: Reporting Tables
+    group: etl
+    type: database
+    icon: azure-sql
+    technology: Azure SQL
+    caption: Validate and calculate information for the report.
+    description: Validated and calculated information consumed by the report.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/reporting-tables
+
+  - id: powerbi
+    name: Power BI Dashboard
+    group: visualize
+    type: visualization
+    icon: power-bi
+    technology: Power BI
+    caption: Shows total emissions by vessel visit.
+    description: Dashboard to review and validate total emissions by vessel visit.
+    links:
+      - label: Power BI
+        url: https://app.powerbi.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/terminal-report-pbi
+
+  - id: triggered-flow
+    name: Triggered Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: Delivers filled-in template on demand.
+    description: Manually triggered flow that delivers the filled-in template on demand.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/terminal-report-flows
+
+  - id: scheduled-flow
+    name: Scheduled Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: Delivers filled-in template every quarter.
+    description: Scheduled flow that delivers the filled-in template every quarter.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/terminal-report-flows
+
+connections:
+  - from: pavis
+    to: sources-merge
+  - from: mes
+    to: sources-merge
+  - from: lookup
+    to: sources-merge
+  - from: sources-merge
+    to: ingestion
+  - from: ingestion
+    to: transformation
+  - from: transformation
+    to: reporting-tables
+  - from: reporting-tables
+    to: powerbi
+  - from: powerbi
+    to: triggered-flow
+  - from: powerbi
+    to: scheduled-flow

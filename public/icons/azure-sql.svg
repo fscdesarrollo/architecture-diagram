@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="sqlBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E9AD6"/>
+      <stop offset="1" stop-color="#0A6BB5"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="4" width="26" height="24" rx="4" fill="url(#sqlBg)"/>
+  <ellipse cx="16" cy="11" rx="7.5" ry="2.6" fill="#fff" opacity=".92"/>
+  <path d="M8.5 11v9.6c0 1.44 3.36 2.6 7.5 2.6s7.5-1.16 7.5-2.6V11c0 1.44-3.36 2.6-7.5 2.6S8.5 12.44 8.5 11z" fill="#fff" opacity=".72"/>
+  <path d="M8.5 16c0 1.44 3.36 2.6 7.5 2.6s7.5-1.16 7.5-2.6" stroke="#0A6BB5" stroke-width="1.1" opacity=".55"/>
+</svg>

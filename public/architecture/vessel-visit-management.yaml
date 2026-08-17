@@ -1,0 +1,168 @@
+name: Vessel Visit Management
+description: >-
+  Vessel visit management — port and survey sources, Databricks curation,
+  operational dashboard and notification flows.
+direction: left-to-right
+focus: curation
+
+environment: Production
+owner: Operations Team
+dataDomain: Vessel Operations
+criticality: Medium
+lastUpdated: "2026-05-02"
+
+groups:
+  - id: sources
+    name: Sources
+    legend: Sources
+  - id: etl
+    name: Extract, Transform & Load
+    legend: ETL / Processing
+  - id: visualize
+    name: Visualize
+    legend: Visualization
+  - id: deliver
+    name: Deliver
+    legend: Delivery
+
+nodes:
+  - id: pavis
+    name: PAVIS
+    group: sources
+    type: source-system
+    icon: database
+    technology: Azure SQL
+    subtitle: Vessel Visits
+    description: Vessel visit registrations, surveys and port call records.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/operations/_git/pavis-connectors
+
+  - id: port-feed
+    name: Port Feed
+    group: sources
+    type: reference
+    icon: globe
+    technology: External
+    subtitle: Schedules & ETA
+    description: External port schedule feed with arrival and departure estimates.
+    links:
+      - label: Feed Documentation
+        url: https://contoso.sharepoint.com/sites/operations/port-feed
+
+  - id: vessel-lists
+    name: Vessel Lists
+    group: sources
+    type: reference
+    icon: sharepoint
+    technology: SharePoint
+    subtitle: Fleet Reference
+    description: Fleet reference lists maintained by operations.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/operations/fleet
+
+  - id: sources-merge
+    name: Source merge
+    type: junction
+    junction: true
+
+  - id: ingestion
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Ingest visits, schedules and fleet reference data.
+    description: Ingests vessel visits, port schedules and fleet reference data.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Pipeline
+        value: PIPELINE-VVM-Ingestion
+
+  - id: curation
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Reconciles visits and resolves duplicate port calls.
+    description: Reconciles vessel visits and resolves duplicate port calls.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/operations/_git/vvm-etl
+      - label: Pipeline
+        value: PIPELINE-VVM-Curation
+
+  - id: visit-tables
+    name: Visit Tables
+    group: etl
+    type: database
+    icon: azure-sql
+    technology: Azure SQL
+    caption: Curated vessel visit tables for downstream reports.
+    description: Curated vessel visit tables reused by emissions reporting.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+
+  - id: powerbi
+    name: Power BI Dashboard
+    group: visualize
+    type: visualization
+    icon: power-bi
+    technology: Power BI
+    caption: Operational view of vessel visits by terminal.
+    description: Operational dashboard showing vessel visits by terminal.
+    links:
+      - label: Power BI
+        url: https://app.powerbi.com
+
+  - id: alert-flow
+    name: Triggered Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: Notifies operations when a visit needs review.
+    description: Sends a notification when a vessel visit requires review.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+
+  - id: visit-register
+    name: Visit Register
+    group: deliver
+    type: output
+    icon: file
+    technology: Excel
+    caption: Exported visit register for terminal operators.
+    description: Exported vessel visit register shared with terminal operators.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/operations/register
+
+connections:
+  - from: pavis
+    to: sources-merge
+  - from: port-feed
+    to: sources-merge
+  - from: vessel-lists
+    to: sources-merge
+  - from: sources-merge
+    to: ingestion
+  - from: ingestion
+    to: curation
+  - from: curation
+    to: visit-tables
+  - from: visit-tables
+    to: powerbi
+  - from: powerbi
+    to: alert-flow
+  - from: powerbi
+    to: visit-register

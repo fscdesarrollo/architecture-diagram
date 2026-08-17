@@ -1,0 +1,144 @@
+name: IC.1 Report
+description: >-
+  IC.1 emissions reporting — terminal sources, Databricks processing,
+  Power BI validation and scheduled delivery.
+direction: left-to-right
+focus: ingestion
+
+environment: Production
+owner: Platform Team
+dataDomain: Emissions
+criticality: High
+lastUpdated: "2026-04-28"
+
+groups:
+  - id: sources
+    name: Sources
+    legend: Sources
+  - id: etl
+    name: Extract, Transform & Load
+    legend: ETL / Processing
+  - id: visualize
+    name: Visualize
+    legend: Visualization
+  - id: deliver
+    name: Deliver
+    legend: Delivery
+
+nodes:
+  - id: mes
+    name: MES
+    group: sources
+    type: source-system
+    icon: database
+    technology: Azure SQL
+    subtitle: SOR for Terminal Info
+    description: Terminal operations data used as the IC.1 source of record.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/mes-connectors
+      - label: Database
+        value: SOURCE_DB_TERMINAL
+
+  - id: lookup
+    name: Lookup
+    group: sources
+    type: reference
+    icon: sharepoint
+    technology: SharePoint
+    subtitle: Facility Mapping
+    description: Reference lists for IC.1 vessel and facility mappings.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/analytics/lookups
+
+  - id: sources-merge
+    name: Source merge
+    type: junction
+    junction: true
+
+  - id: ingestion
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Ingest IC.1 source extracts into the lakehouse.
+    description: Ingests IC.1 source extracts into curated bronze tables.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/ic1-etl
+      - label: Pipeline
+        value: PIPELINE-IC1-Ingestion
+
+  - id: transformation
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Calculates IC.1 emission metrics and reporting grain.
+    description: Calculates IC.1 emission metrics at the required reporting grain.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Pipeline
+        value: PIPELINE-IC1-Transform
+
+  - id: reporting-tables
+    name: Reporting Tables
+    group: etl
+    type: database
+    icon: azure-sql
+    technology: Azure SQL
+    caption: Curated IC.1 tables consumed by Power BI.
+    description: Curated IC.1 tables consumed by the reporting layer.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+
+  - id: powerbi
+    name: Power BI Dashboard
+    group: visualize
+    type: visualization
+    icon: power-bi
+    technology: Power BI
+    caption: IC.1 validation dashboard by facility.
+    description: IC.1 validation dashboard showing emissions by facility.
+    links:
+      - label: Power BI
+        url: https://app.powerbi.com
+
+  - id: scheduled-flow
+    name: Scheduled Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: Quarterly delivery of the completed IC.1 template.
+    description: Delivers the completed IC.1 template every quarter.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/ic1-flows
+
+connections:
+  - from: mes
+    to: sources-merge
+  - from: lookup
+    to: sources-merge
+  - from: sources-merge
+    to: ingestion
+  - from: ingestion
+    to: transformation
+  - from: transformation
+    to: reporting-tables
+  - from: reporting-tables
+    to: powerbi
+  - from: powerbi
+    to: scheduled-flow

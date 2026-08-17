@@ -1,0 +1,154 @@
+name: Credit Allocation
+description: >-
+  Credit allocation — ledger balances, Databricks allocation logic,
+  Power BI review and monthly publication.
+direction: left-to-right
+focus: allocation
+
+environment: Production
+owner: Platform Team
+dataDomain: Credits
+criticality: High
+lastUpdated: "2026-03-30"
+
+groups:
+  - id: sources
+    name: Sources
+    legend: Sources
+  - id: etl
+    name: Extract, Transform & Load
+    legend: ETL / Processing
+  - id: visualize
+    name: Visualize
+    legend: Visualization
+  - id: deliver
+    name: Deliver
+    legend: Delivery
+
+nodes:
+  - id: ledger
+    name: Credit Ledger
+    group: sources
+    type: source-system
+    icon: azure-sql
+    technology: Azure SQL
+    subtitle: SOR for Balances
+    description: Source of record for credit balances and allocation keys.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/credit-ledger
+
+  - id: rules
+    name: Allocation Rules
+    group: sources
+    type: reference
+    icon: sharepoint
+    technology: SharePoint
+    subtitle: Rules & Mappings
+    description: Allocation rules and facility mapping maintained by the business.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/analytics/credits
+
+  - id: sources-merge
+    name: Source merge
+    type: junction
+    junction: true
+
+  - id: ingestion
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Ingest ledger snapshots and allocation references.
+    description: Ingests ledger snapshots and allocation reference data.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Pipeline
+        value: PIPELINE-Credits-Ingestion
+
+  - id: allocation
+    name: Databricks Notebook
+    group: etl
+    type: processing
+    icon: databricks
+    technology: Databricks
+    caption: Runs allocation logic and produces results.
+    description: Runs the credit allocation logic and produces reporting outputs.
+    links:
+      - label: Databricks Workspace
+        url: https://adb-contoso-analytics.azuredatabricks.net
+      - label: Azure DevOps Repo
+        url: https://dev.azure.com/contoso-analytics/reporting/_git/credit-allocation-etl
+      - label: Pipeline
+        value: PIPELINE-Credits-Allocate
+
+  - id: reporting-tables
+    name: Reporting Tables
+    group: etl
+    type: database
+    icon: azure-sql
+    technology: Azure SQL
+    caption: Allocated credit results consumed by Power BI.
+    description: Allocated credit results consumed by the reporting layer.
+    links:
+      - label: Azure Portal
+        url: https://portal.azure.com
+
+  - id: powerbi
+    name: Power BI Dashboard
+    group: visualize
+    type: visualization
+    icon: power-bi
+    technology: Power BI
+    caption: Allocation review and exception handling.
+    description: Dashboard for allocation review and exception handling.
+    links:
+      - label: Power BI
+        url: https://app.powerbi.com
+
+  - id: scheduled-flow
+    name: Scheduled Flow
+    group: deliver
+    type: automation
+    icon: power-automate
+    technology: Power Automate
+    caption: Publishes allocation packs on a monthly cycle.
+    description: Publishes allocation packs to SharePoint on a monthly cycle.
+    links:
+      - label: Power Automate
+        url: https://make.powerautomate.com
+
+  - id: archive
+    name: Historical Copy
+    group: deliver
+    type: output
+    icon: sharepoint
+    technology: SharePoint
+    caption: Archived allocation packs for audit.
+    description: Archived allocation packs kept for audit and retention.
+    links:
+      - label: SharePoint
+        url: https://contoso.sharepoint.com/sites/analytics/credits-archive
+
+connections:
+  - from: ledger
+    to: sources-merge
+  - from: rules
+    to: sources-merge
+  - from: sources-merge
+    to: ingestion
+  - from: ingestion
+    to: allocation
+  - from: allocation
+    to: reporting-tables
+  - from: reporting-tables
+    to: powerbi
+  - from: powerbi
+    to: scheduled-flow
+  - from: scheduled-flow
+    to: archive
